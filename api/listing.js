@@ -1,5 +1,18 @@
 module.exports = async (req, res) => {
   if (req.method !== "POST") return res.status(405).json({ error: "POST only" });
+
+  // Only logged-in users can use the AI
+  const token = String(req.headers.authorization || "").replace(/^Bearer\s+/i, "");
+  if (!token) return res.status(401).json({ error: "Please log in first." });
+  try {
+    const u = await fetch(process.env.SUPABASE_URL + "/auth/v1/user", {
+      headers: { apikey: process.env.SUPABASE_KEY, authorization: "Bearer " + token }
+    });
+    if (!u.ok) return res.status(401).json({ error: "Please log out and log in again." });
+  } catch (e) {
+    return res.status(500).json({ error: "Could not check your login." });
+  }
+
   try {
     const image = req.body.image;
     const mode = req.body.mode;
