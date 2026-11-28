@@ -9,16 +9,17 @@
   main { width: 100%; max-width: 420px; }
   h1 { margin: 0 0 6px; }
   p { color: #6A6F85; margin: 0 0 20px; }
-  .btn { display: block; width: 100%; border: 0; background: #FFD23F; color: #181A2A; font: inherit; font-weight: 700; text-align: center; padding: 14px; border-radius: 14px; cursor: pointer; margin-top: 12px; }
-  .btn.dark { background: #181A2A; color: #fff; }
+  .btn { display: block; width: 100%; border: 0; background: #FFD23F; color: #181A2A; font: inherit; font-weight: 700; text-align: center; padding: 12px; border-radius: 14px; cursor: pointer; margin-top: 8px; }
+  .btn.dark { background: #181A2A; color: #fff; padding: 14px; margin-top: 12px; }
   img { width: 100%; border-radius: 16px; margin-top: 16px; display: none; }
   input[type=text], input[type=number], textarea { width: 100%; box-sizing: border-box; padding: 10px; border: 1px solid #DCDFEA; border-radius: 10px; font: inherit; margin-top: 6px; }
-  textarea { min-height: 120px; }
+  textarea { min-height: 110px; }
   #result { display: none; margin-top: 16px; }
   label { font-size: 13px; color: #6A6F85; display: block; margin-top: 12px; }
   #msg { margin-top: 12px; color: #6A6F85; }
-  .card { background: #fff; border-radius: 16px; padding: 14px; margin-top: 20px; }
+  .card { background: #fff; border-radius: 16px; padding: 14px; margin-top: 16px; }
   .card h2 { margin: 0 0 4px; font-size: 18px; }
+  .count { font-size: 12px; color: #6A6F85; margin-top: 4px; }
   .row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #DCDFEA; }
   .row:last-child { border-bottom: 0; }
   .good { color: #0B8A5F; font-weight: 700; }
@@ -30,19 +31,28 @@
 <main>
   <h1>Stockroom</h1>
   <p>Take a photo of your item to start a listing.</p>
-  <label class="btn" for="photo" style="margin-top:0">Add a photo</label>
+  <label class="btn" for="photo" style="margin-top:0;font-size:15px">Add a photo</label>
   <input type="file" id="photo" accept="image/*" hidden>
   <img id="preview" alt="Your item">
   <button class="btn dark" id="go" style="display:none">Write my listing</button>
   <div id="msg"></div>
+
   <div id="result">
-    <label for="title">Title</label>
-    <input type="text" id="title">
-    <button class="btn" data-copy="title">Copy title</button>
-    <label for="desc">Description</label>
-    <textarea id="desc"></textarea>
-    <button class="btn" data-copy="desc">Copy description</button>
-    <p style="margin-top:12px;font-size:13px">Check the brand, size, and condition before you post. The AI can only see what is in the photo.</p>
+    <div class="card">
+      <h2>Titles</h2>
+      <div class="small" style="margin-top:0">One for each marketplace. Edit anything, and check each site&rsquo;s title length limit before you post.</div>
+      <div id="titles"></div>
+    </div>
+
+    <div class="card">
+      <h2>Description</h2>
+      <textarea id="desc"></textarea>
+      <button class="btn" data-copy="desc">Copy description</button>
+      <label for="tags">Depop tags</label>
+      <input type="text" id="tags">
+      <button class="btn" data-copy="tags">Copy tags</button>
+      <p class="small">Check the brand, size, and condition before you post. The AI can only see what is in the photo.</p>
+    </div>
 
     <div class="card">
       <h2>Your profit</h2>
@@ -58,8 +68,8 @@
   </div>
 </main>
 <script>
-  /* Rough fee rates. You can change these numbers anytime. 0.1325 means 13.25%. */
   var FEES = { "eBay": 0.1325, "Depop": 0.033, "Grailed": 0.09, "Poshmark": 0.20, "Vinted": 0, "Vestiaire": 0.15 };
+  var MARKETS = [["eBay","EBAY"],["Depop","DEPOP"],["Grailed","GRAILED"],["Poshmark","POSHMARK"],["Vinted","VINTED"],["Vestiaire","VESTIAIRE"]];
 
   var imageData = null;
   var msg = document.getElementById("msg");
@@ -91,6 +101,44 @@
     });
   };
 
+  function get(text, key) {
+    var m = text.match(new RegExp("^" + key + ":\\s*(.*)", "im"));
+    return m ? m[1].trim() : "";
+  }
+
+  function showTitles(text) {
+    var fallback = get(text, "EBAY");
+    var html = "";
+    MARKETS.forEach(function (m) {
+      var t = get(text, m[1]) || fallback;
+      html += '<label for="t-' + m[1] + '">' + m[0] + '</label>' +
+        '<input type="text" id="t-' + m[1] + '" value="">' +
+        '<div class="count" id="c-' + m[1] + '"></div>' +
+        '<button class="btn" data-copy="t-' + m[1] + '">Copy ' + m[0] + ' title</button>';
+    });
+    document.getElementById("titles").innerHTML = html;
+    MARKETS.forEach(function (m) {
+      var input = document.getElementById("t-" + m[1]);
+      input.value = get(text, m[1]) || fallback;
+      var update = function () { document.getElementById("c-" + m[1]).textContent = input.value.length + " characters"; };
+      input.oninput = update;
+      update();
+    });
+    wireCopy();
+  }
+
+  function wireCopy() {
+    document.querySelectorAll("[data-copy]").forEach(function (b) {
+      var original = b.textContent;
+      b.onclick = function () {
+        var el = document.getElementById(b.dataset.copy);
+        navigator.clipboard.writeText(el.value);
+        b.textContent = "Copied";
+        setTimeout(function () { b.textContent = original; }, 1500);
+      };
+    });
+  }
+
   document.getElementById("go").onclick = function () {
     msg.textContent = "Writing your listing...";
     fetch("/api/listing", {
@@ -101,25 +149,16 @@
       .then(function (r) { return r.json(); })
       .then(function (d) {
         if (d.error) { msg.textContent = "Error: " + d.error; return; }
-        var t = d.text.match(/TITLE:\s*(.*)/i);
-        var ds = d.text.match(/DESCRIPTION:\s*([\s\S]*)/i);
-        document.getElementById("title").value = t ? t[1].trim() : "";
-        document.getElementById("desc").value = ds ? ds[1].trim() : d.text;
+        var ds = d.text.match(/DESCRIPTION:\s*([\s\S]*?)(?:\nTAGS:|$)/i);
+        document.getElementById("desc").value = ds ? ds[1].trim() : "";
+        document.getElementById("tags").value = get(d.text, "TAGS");
+        showTitles(d.text);
         document.getElementById("result").style.display = "block";
         msg.textContent = "";
         calc();
       })
       .catch(function () { msg.textContent = "Could not reach the app. Try again."; });
   };
-
-  document.querySelectorAll("[data-copy]").forEach(function (b) {
-    b.onclick = function () {
-      var el = document.getElementById(b.dataset.copy);
-      navigator.clipboard.writeText(el.value);
-      b.textContent = "Copied";
-      setTimeout(function () { b.textContent = "Copy " + (b.dataset.copy == "title" ? "title" : "description"); }, 1500);
-    };
-  });
 
   function calc() {
     var paid = parseFloat(document.getElementById("paid").value) || 0;
@@ -139,6 +178,7 @@
   ["paid", "price", "ship"].forEach(function (id) {
     document.getElementById(id).oninput = calc;
   });
+  wireCopy();
   calc();
 </script>
 </body>
