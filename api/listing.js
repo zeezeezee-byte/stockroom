@@ -11,15 +11,21 @@ module.exports = async (req, res) => {
       },
       body: JSON.stringify({
         model: "claude-sonnet-5-5",
-        max_tokens: 800,
+        max_tokens: 1000,
         messages: [{
           role: "user",
           content: [
             { type: "image", source: { type: "base64", media_type: "image/jpeg", data: image } },
             { type: "text", text:
-              "You write resale listings for clothing. Look at this photo and reply in exactly this format:\n" +
-              "TITLE: (under 80 characters, keyword-rich, brand first if you can read it)\n" +
+              "You write resale listings for clothing. Look at this photo and reply in exactly this format, one item per line:\n" +
+              "EBAY: (under 80 characters, keyword-heavy: brand, item, style, color, material)\n" +
+              "DEPOP: (short and trendy, lead with the style or vibe, then the item)\n" +
+              "GRAILED: (brand and item name first, plain and precise, no hashtags)\n" +
+              "POSHMARK: (under 80 characters, brand, item, color, a selling point)\n" +
+              "VINTED: (short and simple, brand and item type)\n" +
+              "VESTIAIRE: (brand, item type, material, plain and factual, no hype)\n" +
               "DESCRIPTION: (3 to 4 short sentences: item type, color, material, style, and any condition details you can actually see)\n" +
+              "TAGS: (6 style hashtags for Depop, separated by spaces)\n" +
               "Do not guess the brand, size, or measurements unless they are visible. If something is unclear, leave it out." }
           ]
         }]
