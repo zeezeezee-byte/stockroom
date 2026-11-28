@@ -12,8 +12,9 @@
   .btn { display: block; width: 100%; border: 0; background: #FFD23F; color: #181A2A; font: inherit; font-weight: 700; text-align: center; padding: 12px; border-radius: 14px; cursor: pointer; margin-top: 8px; }
   .btn.dark { background: #181A2A; color: #fff; padding: 14px; margin-top: 12px; }
   .btn.light { background: #ECEEF5; border: 1px solid #DCDFEA; }
+  .btn.red { background: #fff; color: #C2362B; border: 1px solid #DCDFEA; }
   img { width: 100%; border-radius: 16px; margin-top: 16px; display: none; }
-  input[type=text], input[type=number], textarea { width: 100%; box-sizing: border-box; padding: 10px; border: 1px solid #DCDFEA; border-radius: 10px; font: inherit; margin-top: 6px; }
+  input[type=text], input[type=number], textarea, select { width: 100%; box-sizing: border-box; padding: 10px; border: 1px solid #DCDFEA; border-radius: 10px; font: inherit; margin-top: 6px; background: #fff; }
   textarea { min-height: 110px; }
   #result, #brandbox { display: none; margin-top: 16px; }
   label { font-size: 13px; color: #6A6F85; display: block; margin-top: 12px; }
@@ -26,102 +27,198 @@
   .good { color: #0B8A5F; font-weight: 700; }
   .bad { color: #C2362B; font-weight: 700; }
   .small { font-size: 12px; color: #6A6F85; margin-top: 10px; }
+  .tabs { display: flex; gap: 8px; margin: 16px 0 4px; }
+  .tab { flex: 1; padding: 10px; border: 1px solid #DCDFEA; border-radius: 12px; background: #fff; font: inherit; font-weight: 700; cursor: pointer; }
+  .tab.on { background: #181A2A; color: #fff; border-color: #181A2A; }
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 16px; }
+  .stat { background: #fff; border-radius: 14px; padding: 10px; }
+  .stat b { display: block; font-size: 20px; }
+  .stat span { font-size: 12px; color: #6A6F85; }
+  .chips { display: flex; gap: 6px; margin-top: 14px; }
+  .chip { padding: 6px 12px; border-radius: 99px; border: 1px solid #DCDFEA; background: #fff; font: inherit; font-size: 13px; cursor: pointer; }
+  .chip.on { background: #181A2A; color: #fff; border-color: #181A2A; }
+  .item { display: flex; gap: 12px; align-items: center; background: #fff; border: 0; border-radius: 14px; padding: 10px; width: 100%; text-align: left; margin-top: 8px; cursor: pointer; font: inherit; color: inherit; }
+  .item img { display: block; width: 56px; height: 56px; object-fit: cover; border-radius: 10px; margin: 0; flex: none; }
 </style>
 </head>
 <body>
 <main>
   <h1>Stockroom</h1>
-  <p>Take a photo of your item to start a listing.</p>
-  <label class="btn" for="photo" style="margin-top:0;font-size:15px">Add a photo</label>
-  <input type="file" id="photo" accept="image/*" hidden>
-  <img id="preview" alt="Your item">
-
-  <div id="brandbox" class="card">
-    <h2>Brand</h2>
-    <label for="brand" style="margin-top:4px">Type the brand if you know it (optional)</label>
-    <input type="text" id="brand" maxlength="60" placeholder="Nike, Levi's, Adidas...">
-    <button class="btn light" id="suggest">Suggest from photo</button>
-    <div class="small" id="brandnote">If you leave this empty, the AI will only name a brand it can clearly see.</div>
+  <div class="tabs">
+    <button class="tab on" id="tab-new">New listing</button>
+    <button class="tab" id="tab-items">My items (0)</button>
   </div>
 
-  <button class="btn dark" id="go" style="display:none">Write my listing</button>
-  <div id="msg"></div>
+  <!-- NEW LISTING VIEW -->
+  <div id="view-new">
+    <p style="margin-top:16px">Take a photo of your item to start a listing.</p>
+    <label class="btn" for="photo" style="margin-top:0;font-size:15px">Add a photo</label>
+    <input type="file" id="photo" accept="image/*" hidden>
+    <img id="preview" alt="Your item">
 
-  <div id="result">
-    <div class="card">
-      <h2>Titles</h2>
-      <div class="small" style="margin-top:0">One for each marketplace. Edit anything, and check each site&rsquo;s title length limit before you post.</div>
-      <div id="titles"></div>
+    <div id="brandbox" class="card">
+      <h2>Brand</h2>
+      <label for="brand" style="margin-top:4px">Type the brand if you know it (optional)</label>
+      <input type="text" id="brand" maxlength="60" placeholder="Nike, Levi's, Adidas...">
+      <button class="btn light" id="suggest">Suggest from photo</button>
+      <div class="small" id="brandnote">If you leave this empty, the AI will only name a brand it can clearly see.</div>
     </div>
 
-    <div class="card">
-      <h2>Description</h2>
-      <textarea id="desc"></textarea>
-      <button class="btn" data-copy="desc">Copy description</button>
-      <label for="tags">Depop tags</label>
-      <input type="text" id="tags">
-      <button class="btn" data-copy="tags">Copy tags</button>
-      <p class="small">Check the brand, size, and condition before you post. The AI can only see what is in the photo.</p>
-    </div>
+    <button class="btn dark" id="go" style="display:none">Write my listing</button>
+    <div id="msg"></div>
 
-    <div class="card">
-      <h2>Your profit</h2>
-      <label for="paid">What you paid ($)</label>
-      <input type="number" id="paid" inputmode="decimal" min="0" placeholder="0">
-      <label for="price">Your asking price ($)</label>
-      <input type="number" id="price" inputmode="decimal" min="0" placeholder="0">
-      <label for="ship">Shipping you pay ($)</label>
-      <input type="number" id="ship" inputmode="decimal" min="0" value="9">
-      <div id="rows" style="margin-top:14px"></div>
-      <p class="small">Fee rates are rough estimates and change often. Check each marketplace for its current fees.</p>
+    <div id="result">
+      <div class="card">
+        <h2>Save</h2>
+        <button class="btn dark" id="save" style="margin-top:8px">Save item</button>
+        <div class="small" id="savemsg"></div>
+        <button class="btn light" id="newitem" style="display:none">Start a new item</button>
+      </div>
+
+      <div class="card" id="soldcard" style="display:none"></div>
+
+      <div class="card">
+        <h2>Titles</h2>
+        <div class="small" style="margin-top:0">One for each marketplace. Edit anything, and check each site&rsquo;s title length limit before you post.</div>
+        <div id="titles"></div>
+      </div>
+
+      <div class="card">
+        <h2>Description</h2>
+        <textarea id="desc"></textarea>
+        <button class="btn" data-copy="desc">Copy description</button>
+        <label for="tags">Depop tags</label>
+        <input type="text" id="tags">
+        <button class="btn" data-copy="tags">Copy tags</button>
+        <p class="small">Check the brand, size, and condition before you post. The AI can only see what is in the photo.</p>
+      </div>
+
+      <div class="card">
+        <h2>Your profit</h2>
+        <label for="paid">What you paid ($)</label>
+        <input type="number" id="paid" inputmode="decimal" min="0" placeholder="0">
+        <label for="price">Your asking price ($)</label>
+        <input type="number" id="price" inputmode="decimal" min="0" placeholder="0">
+        <label for="ship">Shipping you pay ($)</label>
+        <input type="number" id="ship" inputmode="decimal" min="0" value="9">
+        <div id="rows" style="margin-top:14px"></div>
+        <p class="small">Fee rates are rough estimates and change often. Check each marketplace for its current fees.</p>
+      </div>
+
+      <button class="btn red" id="delete" style="display:none">Delete this item</button>
     </div>
+  </div>
+
+  <!-- MY ITEMS VIEW -->
+  <div id="view-items" style="display:none">
+    <div class="stats" id="stats"></div>
+    <div class="chips" id="chips"></div>
+    <div id="list"></div>
+    <p class="small">Your items are saved in this browser on this device only. Clearing your browser data will delete them.</p>
   </div>
 </main>
 <script>
   var FEES = { "eBay": 0.1325, "Depop": 0.033, "Grailed": 0.09, "Poshmark": 0.20, "Vinted": 0, "Vestiaire": 0.15 };
   var MARKETS = [["eBay","EBAY"],["Depop","DEPOP"],["Grailed","GRAILED"],["Poshmark","POSHMARK"],["Vinted","VINTED"],["Vestiaire","VESTIAIRE"]];
   var DEFAULT_NOTE = "If you leave this empty, the AI will only name a brand it can clearly see.";
+  var STORE = "stockroom_items_v1";
 
-  var imageData = null;
-  var msg = document.getElementById("msg");
-  var brandNote = document.getElementById("brandnote");
+  var imageData = null, thumbData = null, currentId = null, filter = "all";
 
-  function resize(file, done) {
-    var img = new Image();
-    img.onload = function () {
-      var s = Math.min(1, 1024 / Math.max(img.width, img.height));
-      var c = document.createElement("canvas");
-      c.width = Math.round(img.width * s);
-      c.height = Math.round(img.height * s);
-      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
-      done(c.toDataURL("image/jpeg", 0.85).split(",")[1]);
-    };
-    img.src = URL.createObjectURL(file);
+  function $(id) { return document.getElementById(id); }
+  var msg = $("msg"), brandNote = $("brandnote");
+
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c];
+    });
+  }
+  function loadItems() {
+    try { return JSON.parse(localStorage.getItem(STORE)) || []; } catch (e) { return []; }
+  }
+  function saveItems(list) {
+    try { localStorage.setItem(STORE, JSON.stringify(list)); return true; } catch (e) { return false; }
+  }
+  function findItem(id) {
+    return loadItems().filter(function (x) { return x.id === id; })[0];
+  }
+  function money(n) { return (n < 0 ? "-" : "+") + "$" + Math.abs(n).toFixed(2); }
+  function profitFor(it) {
+    var fee = FEES[it.soldOn];
+    if (fee === undefined) fee = 0;
+    return (Number(it.soldPrice) || 0) * (1 - fee) - (Number(it.ship) || 0) - (Number(it.paid) || 0);
   }
 
-  document.getElementById("photo").onchange = function () {
+  /* ---------- views ---------- */
+  function showView(v) {
+    $("view-new").style.display = v === "new" ? "block" : "none";
+    $("view-items").style.display = v === "items" ? "block" : "none";
+    $("tab-new").className = "tab" + (v === "new" ? " on" : "");
+    $("tab-items").className = "tab" + (v === "items" ? " on" : "");
+    if (v === "items") renderItems();
+  }
+  $("tab-new").onclick = function () { showView("new"); };
+  $("tab-items").onclick = function () { showView("items"); };
+
+  /* ---------- photos ---------- */
+  function loadImage(file, done) {
+    var img = new Image();
+    img.onload = function () { done(img); };
+    img.src = URL.createObjectURL(file);
+  }
+  function scaled(img, max, quality) {
+    var s = Math.min(1, max / Math.max(img.width, img.height));
+    var c = document.createElement("canvas");
+    c.width = Math.round(img.width * s);
+    c.height = Math.round(img.height * s);
+    c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+    return c.toDataURL("image/jpeg", quality);
+  }
+
+  $("photo").onchange = function () {
     var file = this.files[0];
     if (!file) return;
-    var p = document.getElementById("preview");
+    resetForm();
+    var p = $("preview");
     p.src = URL.createObjectURL(file);
     p.style.display = "block";
-    document.getElementById("result").style.display = "none";
-    document.getElementById("brand").value = "";
-    brandNote.textContent = DEFAULT_NOTE;
-    msg.textContent = "";
-    resize(file, function (data) {
-      imageData = data;
-      document.getElementById("brandbox").style.display = "block";
-      document.getElementById("go").style.display = "block";
+    loadImage(file, function (img) {
+      imageData = scaled(img, 1024, 0.85).split(",")[1];
+      thumbData = scaled(img, 240, 0.7);
+      $("brandbox").style.display = "block";
+      $("go").style.display = "block";
     });
+    this.value = "";
   };
 
+  function resetForm() {
+    currentId = null; imageData = null; thumbData = null;
+    $("preview").style.display = "none";
+    $("result").style.display = "none";
+    $("brandbox").style.display = "none";
+    $("go").style.display = "none";
+    $("brand").value = "";
+    $("paid").value = "";
+    $("price").value = "";
+    $("ship").value = 9;
+    $("desc").value = "";
+    $("tags").value = "";
+    $("titles").innerHTML = "";
+    brandNote.textContent = DEFAULT_NOTE;
+    msg.textContent = "";
+    $("savemsg").textContent = "";
+    renderSavedUI();
+    calc();
+  }
+  $("newitem").onclick = function () { resetForm(); window.scrollTo(0, 0); };
+
+  /* ---------- AI calls ---------- */
   function get(text, key) {
     var m = text.match(new RegExp("^" + key + ":\\s*(.*)", "im"));
     return m ? m[1].trim() : "";
   }
 
-  document.getElementById("suggest").onclick = function () {
+  $("suggest").onclick = function () {
     brandNote.textContent = "Looking at your photo...";
     fetch("/api/listing", {
       method: "POST",
@@ -136,15 +233,40 @@
         if (!b || /not visible/i.test(b)) {
           brandNote.textContent = "No brand is clearly visible in this photo. Type it in if you know it.";
         } else {
-          document.getElementById("brand").value = b;
+          $("brand").value = b;
           brandNote.textContent = "Suggested because: " + (why || "it is visible in the photo") + ". Please check it and fix it if it is wrong.";
         }
       })
       .catch(function () { brandNote.textContent = "Could not reach the app. Try again."; });
   };
 
-  function showTitles(text) {
-    var fallback = get(text, "EBAY");
+  $("go").onclick = function () {
+    msg.textContent = "Writing your listing...";
+    fetch("/api/listing", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ image: imageData, brand: $("brand").value.trim() })
+    })
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        if (d.error) { msg.textContent = "Error: " + d.error; return; }
+        var ds = d.text.match(/DESCRIPTION:\s*([\s\S]*?)(?:\nTAGS:|$)/i);
+        $("desc").value = ds ? ds[1].trim() : "";
+        $("tags").value = get(d.text, "TAGS");
+        var map = {};
+        MARKETS.forEach(function (m) { map[m[1]] = get(d.text, m[1]); });
+        buildTitles(map);
+        $("result").style.display = "block";
+        msg.textContent = "";
+        renderSavedUI();
+        calc();
+      })
+      .catch(function () { msg.textContent = "Could not reach the app. Try again."; });
+  };
+
+  /* ---------- titles and copy buttons ---------- */
+  function buildTitles(map) {
+    var fallback = map.EBAY || "";
     var html = "";
     MARKETS.forEach(function (m) {
       html += '<label for="t-' + m[1] + '">' + m[0] + '</label>' +
@@ -152,11 +274,11 @@
         '<div class="count" id="c-' + m[1] + '"></div>' +
         '<button class="btn" data-copy="t-' + m[1] + '">Copy ' + m[0] + ' title</button>';
     });
-    document.getElementById("titles").innerHTML = html;
+    $("titles").innerHTML = html;
     MARKETS.forEach(function (m) {
-      var input = document.getElementById("t-" + m[1]);
-      input.value = get(text, m[1]) || fallback;
-      var update = function () { document.getElementById("c-" + m[1]).textContent = input.value.length + " characters"; };
+      var input = $("t-" + m[1]);
+      input.value = map[m[1]] || fallback;
+      var update = function () { $("c-" + m[1]).textContent = input.value.length + " characters"; };
       input.oninput = update;
       update();
     });
@@ -167,7 +289,7 @@
     document.querySelectorAll("[data-copy]").forEach(function (b) {
       var original = b.textContent;
       b.onclick = function () {
-        var el = document.getElementById(b.dataset.copy);
+        var el = $(b.dataset.copy);
         navigator.clipboard.writeText(el.value);
         b.textContent = "Copied";
         setTimeout(function () { b.textContent = original; }, 1500);
@@ -175,47 +297,179 @@
     });
   }
 
-  document.getElementById("go").onclick = function () {
-    msg.textContent = "Writing your listing...";
-    fetch("/api/listing", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ image: imageData, brand: document.getElementById("brand").value.trim() })
-    })
-      .then(function (r) { return r.json(); })
-      .then(function (d) {
-        if (d.error) { msg.textContent = "Error: " + d.error; return; }
-        var ds = d.text.match(/DESCRIPTION:\s*([\s\S]*?)(?:\nTAGS:|$)/i);
-        document.getElementById("desc").value = ds ? ds[1].trim() : "";
-        document.getElementById("tags").value = get(d.text, "TAGS");
-        showTitles(d.text);
-        document.getElementById("result").style.display = "block";
-        msg.textContent = "";
-        calc();
-      })
-      .catch(function () { msg.textContent = "Could not reach the app. Try again."; });
-  };
-
+  /* ---------- profit calculator ---------- */
   function calc() {
-    var paid = parseFloat(document.getElementById("paid").value) || 0;
-    var price = parseFloat(document.getElementById("price").value) || 0;
-    var ship = parseFloat(document.getElementById("ship").value) || 0;
-    var box = document.getElementById("rows");
+    var paid = parseFloat($("paid").value) || 0;
+    var price = parseFloat($("price").value) || 0;
+    var ship = parseFloat($("ship").value) || 0;
+    var box = $("rows");
     if (!price) { box.innerHTML = '<div class="small">Enter your asking price to see your profit.</div>'; return; }
     var rows = Object.keys(FEES).map(function (name) {
       return { name: name, profit: price * (1 - FEES[name]) - ship - paid };
     }).sort(function (a, b) { return b.profit - a.profit; });
     box.innerHTML = rows.map(function (r, i) {
       var cls = r.profit >= 0 ? "good" : "bad";
-      var sign = r.profit < 0 ? "-" : "+";
-      return '<div class="row"><span>' + r.name + (i === 0 ? " (best)" : "") + '</span><span class="' + cls + '">' + sign + "$" + Math.abs(r.profit).toFixed(2) + "</span></div>";
+      return '<div class="row"><span>' + r.name + (i === 0 ? " (best)" : "") + '</span><span class="' + cls + '">' + money(r.profit) + "</span></div>";
     }).join("");
   }
-  ["paid", "price", "ship"].forEach(function (id) {
-    document.getElementById(id).oninput = calc;
-  });
+  ["paid", "price", "ship"].forEach(function (id) { $(id).oninput = calc; });
+
+  /* ---------- saving ---------- */
+  $("save").onclick = function () {
+    var titles = {};
+    MARKETS.forEach(function (m) { var el = $("t-" + m[1]); titles[m[1]] = el ? el.value : ""; });
+    var data = {
+      brand: $("brand").value.trim(),
+      titles: titles,
+      desc: $("desc").value,
+      tags: $("tags").value,
+      paid: parseFloat($("paid").value) || 0,
+      price: parseFloat($("price").value) || 0,
+      ship: parseFloat($("ship").value) || 0
+    };
+    var list = loadItems();
+    if (currentId) {
+      var it = list.filter(function (x) { return x.id === currentId; })[0];
+      if (it) { for (var k in data) it[k] = data[k]; }
+    } else {
+      var n = { id: Date.now().toString(36), created: Date.now(), thumb: thumbData, status: "active" };
+      for (var k2 in data) n[k2] = data[k2];
+      list.unshift(n);
+      currentId = n.id;
+    }
+    if (!saveItems(list)) {
+      $("savemsg").textContent = "Could not save. Your browser storage may be full or blocked.";
+      return;
+    }
+    $("savemsg").textContent = "Saved. You can find it under My items.";
+    renderItems();
+    renderSavedUI();
+  };
+
+  $("delete").onclick = function () {
+    if (!currentId || !confirm("Delete this item? This cannot be undone.")) return;
+    var list = loadItems().filter(function (x) { return x.id !== currentId; });
+    saveItems(list);
+    resetForm();
+    showView("items");
+  };
+
+  function renderSavedUI() {
+    var saved = !!currentId;
+    $("save").textContent = saved ? "Save changes" : "Save item";
+    $("delete").style.display = saved ? "block" : "none";
+    $("newitem").style.display = saved ? "block" : "none";
+    renderSold();
+  }
+
+  function renderSold() {
+    var box = $("soldcard");
+    var it = currentId ? findItem(currentId) : null;
+    if (!it) { box.style.display = "none"; return; }
+    box.style.display = "block";
+    if (it.status === "sold") {
+      var pf = profitFor(it);
+      box.innerHTML = "<h2>Sold</h2>" +
+        '<div class="small" style="margin-top:0">Sold on ' + esc(it.soldOn) + " for $" + (Number(it.soldPrice) || 0).toFixed(2) +
+        '. Profit after fees and shipping: <span class="' + (pf >= 0 ? "good" : "bad") + '">' + money(pf) + "</span></div>" +
+        '<button class="btn light" id="unsold">Mark as not sold</button>';
+      $("unsold").onclick = function () { updateItem(it.id, { status: "active", soldPrice: null, soldOn: null }); };
+    } else {
+      box.innerHTML = "<h2>Mark as sold</h2>" +
+        '<label for="sp">Sold price ($)</label><input type="number" id="sp" inputmode="decimal" min="0">' +
+        '<label for="so">Sold on</label><select id="so">' +
+        MARKETS.map(function (m) { return "<option>" + m[0] + "</option>"; }).join("") + "</select>" +
+        '<button class="btn dark" id="dosold">Confirm sold</button>';
+      $("sp").value = $("price").value || it.price || "";
+      $("dosold").onclick = function () {
+        var sp = parseFloat($("sp").value);
+        if (!sp && sp !== 0) { alert("Enter the price it sold for."); return; }
+        updateItem(it.id, { status: "sold", soldPrice: sp, soldOn: $("so").value, soldDate: Date.now() });
+      };
+    }
+  }
+
+  function updateItem(id, changes) {
+    var list = loadItems();
+    var it = list.filter(function (x) { return x.id === id; })[0];
+    if (!it) return;
+    for (var k in changes) it[k] = changes[k];
+    saveItems(list);
+    renderItems();
+    renderSold();
+  }
+
+  /* ---------- My items ---------- */
+  function renderItems() {
+    var list = loadItems();
+    $("tab-items").textContent = "My items (" + list.length + ")";
+    var sold = list.filter(function (i) { return i.status === "sold"; });
+    var active = list.length - sold.length;
+    var total = sold.reduce(function (a, i) { return a + profitFor(i); }, 0);
+    $("stats").innerHTML =
+      '<div class="stat"><b>' + active + "</b><span>Active</span></div>" +
+      '<div class="stat"><b>' + sold.length + "</b><span>Sold</span></div>" +
+      '<div class="stat"><b class="' + (total >= 0 ? "good" : "bad") + '">' + money(total) + "</b><span>Profit</span></div>";
+    $("chips").innerHTML = [["all", "All"], ["active", "Active"], ["sold", "Sold"]].map(function (f) {
+      return '<button class="chip' + (filter === f[0] ? " on" : "") + '" data-f="' + f[0] + '">' + f[1] + "</button>";
+    }).join("");
+    var shown = list.filter(function (i) {
+      return filter === "all" || (filter === "sold") === (i.status === "sold");
+    });
+    $("list").innerHTML = shown.map(function (i) {
+      var title = (i.titles && (i.titles.EBAY || i.titles.DEPOP || i.titles.GRAILED)) || "Untitled item";
+      var line;
+      if (i.status === "sold") {
+        var pf = profitFor(i);
+        line = "Sold on " + esc(i.soldOn) + ' &middot; <span class="' + (pf >= 0 ? "good" : "bad") + '">' + money(pf) + "</span>";
+      } else {
+        line = "Asking $" + (Number(i.price) || 0).toFixed(2);
+      }
+      return '<button class="item" data-open="' + esc(i.id) + '"><img src="' + i.thumb + '" alt="">' +
+        '<span style="flex:1;min-width:0"><b style="display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis">' + esc(title) +
+        '</b><span class="small" style="display:block;margin-top:2px">' + line + "</span></span></button>";
+    }).join("") || '<div class="small">Nothing here yet. Save an item from the New listing tab.</div>';
+  }
+
+  $("chips").onclick = function (e) {
+    var b = e.target.closest("[data-f]");
+    if (b) { filter = b.dataset.f; renderItems(); }
+  };
+  $("list").onclick = function (e) {
+    var b = e.target.closest("[data-open]");
+    if (b) openItem(b.dataset.open);
+  };
+
+  function openItem(id) {
+    var it = findItem(id);
+    if (!it) return;
+    currentId = id; imageData = null; thumbData = it.thumb;
+    var p = $("preview");
+    p.src = it.thumb;
+    p.style.display = "block";
+    $("brandbox").style.display = "none";
+    $("go").style.display = "none";
+    msg.textContent = "";
+    $("savemsg").textContent = "";
+    $("brand").value = it.brand || "";
+    buildTitles(it.titles || {});
+    $("desc").value = it.desc || "";
+    $("tags").value = it.tags || "";
+    $("paid").value = it.paid || "";
+    $("price").value = it.price || "";
+    $("ship").value = it.ship == null ? 9 : it.ship;
+    $("result").style.display = "block";
+    calc();
+    renderSavedUI();
+    showView("new");
+    window.scrollTo(0, 0);
+  }
+
+  /* ---------- start ---------- */
   wireCopy();
   calc();
+  renderItems();
+  renderSavedUI();
 </script>
 </body>
 </html>
