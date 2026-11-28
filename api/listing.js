@@ -2,6 +2,37 @@ module.exports = async (req, res) => {
   if (req.method !== "POST") return res.status(405).json({ error: "POST only" });
   try {
     const image = req.body.image;
+    const mode = req.body.mode;
+    const brand = String(req.body.brand || "").slice(0, 60).trim();
+
+    let prompt;
+    let maxTokens = 1000;
+
+    if (mode === "brand") {
+      maxTokens = 150;
+      prompt =
+        "Look at this clothing photo. Is a brand clearly visible, such as a logo, a printed name, or a readable tag? Reply in exactly this format:\n" +
+        "BRAND: (the brand name, or Not visible)\n" +
+        "REASON: (one short phrase on what you can see, like swoosh logo on chest)\n" +
+        "Only name a brand you can actually see. Never guess from the style of the item.";
+    } else {
+      const brandLine = brand
+        ? "The seller has confirmed the brand is: " + brand + ". Use it in the titles and description.\n"
+        : "The seller did not give a brand. Do not guess one unless it is clearly visible in the photo.\n";
+      prompt =
+        "You write resale listings for clothing. " + brandLine +
+        "Look at this photo and reply in exactly this format, one item per line:\n" +
+        "EBAY: (under 80 characters, keyword-heavy: brand, item, style, color, material)\n" +
+        "DEPOP: (short and trendy, lead with the style or vibe, then the item)\n" +
+        "GRAILED: (brand and item name first, plain and precise, no hashtags)\n" +
+        "POSHMARK: (under 80 characters, brand, item, color, a selling point)\n" +
+        "VINTED: (short and simple, brand and item type)\n" +
+        "VESTIAIRE: (brand, item type, material, plain and factual, no hype)\n" +
+        "DESCRIPTION: (3 to 4 short sentences: item type, color, material, style, and any condition details you can actually see)\n" +
+        "TAGS: (6 style hashtags for Depop, separated by spaces)\n" +
+        "Do not guess the size or measurements unless they are visible. If something is unclear, leave it out.";
+    }
+
     const r = await fetch("https://api.anthropic.com/v1/messages", {
       method: "POST",
       headers: {
@@ -11,22 +42,12 @@ module.exports = async (req, res) => {
       },
       body: JSON.stringify({
         model: "claude-sonnet-5-5",
-        max_tokens: 1000,
+        max_tokens: maxTokens,
         messages: [{
           role: "user",
           content: [
             { type: "image", source: { type: "base64", media_type: "image/jpeg", data: image } },
-            { type: "text", text:
-              "You write resale listings for clothing. Look at this photo and reply in exactly this format, one item per line:\n" +
-              "EBAY: (under 80 characters, keyword-heavy: brand, item, style, color, material)\n" +
-              "DEPOP: (short and trendy, lead with the style or vibe, then the item)\n" +
-              "GRAILED: (brand and item name first, plain and precise, no hashtags)\n" +
-              "POSHMARK: (under 80 characters, brand, item, color, a selling point)\n" +
-              "VINTED: (short and simple, brand and item type)\n" +
-              "VESTIAIRE: (brand, item type, material, plain and factual, no hype)\n" +
-              "DESCRIPTION: (3 to 4 short sentences: item type, color, material, style, and any condition details you can actually see)\n" +
-              "TAGS: (6 style hashtags for Depop, separated by spaces)\n" +
-              "Do not guess the brand, size, or measurements unless they are visible. If something is unclear, leave it out." }
+            { type: "text", text: prompt }
           ]
         }]
       })
