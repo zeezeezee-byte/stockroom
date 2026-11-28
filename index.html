@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Stockroom</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
   body { font-family: system-ui, sans-serif; background: #ECEEF5; color: #181A2A; margin: 0; padding: 24px; display: flex; justify-content: center; }
   main { width: 100%; max-width: 420px; }
@@ -14,7 +15,7 @@
   .btn.light { background: #ECEEF5; border: 1px solid #DCDFEA; }
   .btn.red { background: #fff; color: #C2362B; border: 1px solid #DCDFEA; }
   img { width: 100%; border-radius: 16px; margin-top: 16px; display: none; }
-  input[type=text], input[type=number], textarea, select { width: 100%; box-sizing: border-box; padding: 10px; border: 1px solid #DCDFEA; border-radius: 10px; font: inherit; margin-top: 6px; background: #fff; }
+  input[type=text], input[type=email], input[type=password], input[type=number], textarea, select { width: 100%; box-sizing: border-box; padding: 10px; border: 1px solid #DCDFEA; border-radius: 10px; font: inherit; margin-top: 6px; background: #fff; }
   textarea { min-height: 110px; }
   #result, #brandbox { display: none; margin-top: 16px; }
   label { font-size: 13px; color: #6A6F85; display: block; margin-top: 12px; }
@@ -39,114 +40,202 @@
   .chip.on { background: #181A2A; color: #fff; border-color: #181A2A; }
   .item { display: flex; gap: 12px; align-items: center; background: #fff; border: 0; border-radius: 14px; padding: 10px; width: 100%; text-align: left; margin-top: 8px; cursor: pointer; font: inherit; color: inherit; }
   .item img { display: block; width: 56px; height: 56px; object-fit: cover; border-radius: 10px; margin: 0; flex: none; }
+  .head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
 </style>
 </head>
 <body>
 <main>
-  <h1>Stockroom</h1>
-  <div class="tabs">
-    <button class="tab on" id="tab-new">New listing</button>
-    <button class="tab" id="tab-items">My items (0)</button>
-  </div>
-
-  <!-- NEW LISTING VIEW -->
-  <div id="view-new">
-    <p style="margin-top:16px">Take a photo of your item to start a listing.</p>
-    <label class="btn" for="photo" style="margin-top:0;font-size:15px">Add a photo</label>
-    <input type="file" id="photo" accept="image/*" hidden>
-    <img id="preview" alt="Your item">
-
-    <div id="brandbox" class="card">
-      <h2>Brand</h2>
-      <label for="brand" style="margin-top:4px">Type the brand if you know it (optional)</label>
-      <input type="text" id="brand" maxlength="60" placeholder="Nike, Levi's, Adidas...">
-      <button class="btn light" id="suggest">Suggest from photo</button>
-      <div class="small" id="brandnote">If you leave this empty, the AI will only name a brand it can clearly see.</div>
-    </div>
-
-    <button class="btn dark" id="go" style="display:none">Write my listing</button>
-    <div id="msg"></div>
-
-    <div id="result">
-      <div class="card">
-        <h2>Save</h2>
-        <button class="btn dark" id="save" style="margin-top:8px">Save item</button>
-        <div class="small" id="savemsg"></div>
-        <button class="btn light" id="newitem" style="display:none">Start a new item</button>
-      </div>
-
-      <div class="card" id="soldcard" style="display:none"></div>
-
-      <div class="card">
-        <h2>Titles</h2>
-        <div class="small" style="margin-top:0">One for each marketplace. Edit anything, and check each site&rsquo;s title length limit before you post.</div>
-        <div id="titles"></div>
-      </div>
-
-      <div class="card">
-        <h2>Description</h2>
-        <textarea id="desc"></textarea>
-        <button class="btn" data-copy="desc">Copy description</button>
-        <label for="tags">Depop tags</label>
-        <input type="text" id="tags">
-        <button class="btn" data-copy="tags">Copy tags</button>
-        <p class="small">Check the brand, size, and condition before you post. The AI can only see what is in the photo.</p>
-      </div>
-
-      <div class="card">
-        <h2>Your profit</h2>
-        <label for="paid">What you paid ($)</label>
-        <input type="number" id="paid" inputmode="decimal" min="0" placeholder="0">
-        <label for="price">Your asking price ($)</label>
-        <input type="number" id="price" inputmode="decimal" min="0" placeholder="0">
-        <label for="ship">Shipping you pay ($)</label>
-        <input type="number" id="ship" inputmode="decimal" min="0" value="9">
-        <div id="rows" style="margin-top:14px"></div>
-        <p class="small">Fee rates are rough estimates and change often. Check each marketplace for its current fees.</p>
-      </div>
-
-      <button class="btn red" id="delete" style="display:none">Delete this item</button>
+  <div class="head">
+    <h1>Stockroom</h1>
+    <div id="userbar" style="display:none;text-align:right">
+      <div class="small" id="who" style="margin:0 0 4px;word-break:break-all"></div>
+      <button class="chip" id="logout">Log out</button>
     </div>
   </div>
 
-  <!-- MY ITEMS VIEW -->
-  <div id="view-items" style="display:none">
-    <div class="stats" id="stats"></div>
-    <div class="chips" id="chips"></div>
-    <div id="list"></div>
-    <p class="small">Your items are saved in this browser on this device only. Clearing your browser data will delete them.</p>
+  <!-- LOG IN VIEW -->
+  <div id="view-auth" class="card">
+    <h2>Welcome</h2>
+    <p style="margin-bottom:0">Log in or create an account so your items are saved to you.</p>
+    <label for="email">Email</label>
+    <input type="email" id="email" autocomplete="email">
+    <label for="pass">Password (at least 6 characters)</label>
+    <input type="password" id="pass" autocomplete="current-password">
+    <button class="btn dark" id="login">Log in</button>
+    <button class="btn light" id="signup">Create account</button>
+    <div class="small" id="authmsg"></div>
+  </div>
+
+  <!-- APP -->
+  <div id="app" style="display:none">
+    <div class="tabs">
+      <button class="tab on" id="tab-new">New listing</button>
+      <button class="tab" id="tab-items">My items (0)</button>
+    </div>
+
+    <div id="view-new">
+      <p style="margin-top:16px">Take a photo of your item to start a listing.</p>
+      <label class="btn" for="photo" style="margin-top:0;font-size:15px">Add a photo</label>
+      <input type="file" id="photo" accept="image/*" hidden>
+      <img id="preview" alt="Your item">
+
+      <div id="brandbox" class="card">
+        <h2>Brand</h2>
+        <label for="brand" style="margin-top:4px">Type the brand if you know it (optional)</label>
+        <input type="text" id="brand" maxlength="60" placeholder="Nike, Levi's, Adidas...">
+        <button class="btn light" id="suggest">Suggest from photo</button>
+        <div class="small" id="brandnote">If you leave this empty, the AI will only name a brand it can clearly see.</div>
+      </div>
+
+      <button class="btn dark" id="go" style="display:none">Write my listing</button>
+      <div id="msg"></div>
+
+      <div id="result">
+        <div class="card">
+          <h2>Save</h2>
+          <button class="btn dark" id="save" style="margin-top:8px">Save item</button>
+          <div class="small" id="savemsg"></div>
+          <button class="btn light" id="newitem" style="display:none">Start a new item</button>
+        </div>
+
+        <div class="card" id="soldcard" style="display:none"></div>
+
+        <div class="card">
+          <h2>Titles</h2>
+          <div class="small" style="margin-top:0">One for each marketplace. Edit anything, and check each site&rsquo;s title length limit before you post.</div>
+          <div id="titles"></div>
+        </div>
+
+        <div class="card">
+          <h2>Description</h2>
+          <textarea id="desc"></textarea>
+          <button class="btn" data-copy="desc">Copy description</button>
+          <label for="tags">Depop tags</label>
+          <input type="text" id="tags">
+          <button class="btn" data-copy="tags">Copy tags</button>
+          <p class="small">Check the brand, size, and condition before you post. The AI can only see what is in the photo.</p>
+        </div>
+
+        <div class="card">
+          <h2>Your profit</h2>
+          <label for="paid">What you paid ($)</label>
+          <input type="number" id="paid" inputmode="decimal" min="0" placeholder="0">
+          <label for="price">Your asking price ($)</label>
+          <input type="number" id="price" inputmode="decimal" min="0" placeholder="0">
+          <label for="ship">Shipping you pay ($)</label>
+          <input type="number" id="ship" inputmode="decimal" min="0" value="9">
+          <div id="rows" style="margin-top:14px"></div>
+          <p class="small">Fee rates are rough estimates and change often. Check each marketplace for its current fees.</p>
+        </div>
+
+        <button class="btn red" id="delete" style="display:none">Delete this item</button>
+      </div>
+    </div>
+
+    <div id="view-items" style="display:none">
+      <div id="importbox"></div>
+      <div class="stats" id="stats"></div>
+      <div class="chips" id="chips"></div>
+      <div id="list"></div>
+      <p class="small">Your items are saved to your account, so you can log in on any device to see them.</p>
+    </div>
   </div>
 </main>
+
 <script>
+  /* PASTE YOUR TWO CODES HERE. Keep the quote marks. */
+  var SUPABASE_URL = "PASTE_YOUR_PROJECT_URL_HERE";
+  var SUPABASE_KEY = "PASTE_YOUR_PUBLISHABLE_KEY_HERE";
+
   var FEES = { "eBay": 0.1325, "Depop": 0.033, "Grailed": 0.09, "Poshmark": 0.20, "Vinted": 0, "Vestiaire": 0.15 };
   var MARKETS = [["eBay","EBAY"],["Depop","DEPOP"],["Grailed","GRAILED"],["Poshmark","POSHMARK"],["Vinted","VINTED"],["Vestiaire","VESTIAIRE"]];
   var DEFAULT_NOTE = "If you leave this empty, the AI will only name a brand it can clearly see.";
-  var STORE = "stockroom_items_v1";
+  var OLD_STORE = "stockroom_items_v1";
 
+  var items = [], user = null;
   var imageData = null, thumbData = null, currentId = null, filter = "all";
 
   function $(id) { return document.getElementById(id); }
   var msg = $("msg"), brandNote = $("brandnote");
+
+  var ready = SUPABASE_URL.indexOf("PASTE") !== 0 && SUPABASE_KEY.indexOf("PASTE") !== 0;
+  var sb = ready ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY) : null;
 
   function esc(s) {
     return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) {
       return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c];
     });
   }
-  function loadItems() {
-    try { return JSON.parse(localStorage.getItem(STORE)) || []; } catch (e) { return []; }
-  }
-  function saveItems(list) {
-    try { localStorage.setItem(STORE, JSON.stringify(list)); return true; } catch (e) { return false; }
-  }
-  function findItem(id) {
-    return loadItems().filter(function (x) { return x.id === id; })[0];
-  }
   function money(n) { return (n < 0 ? "-" : "+") + "$" + Math.abs(n).toFixed(2); }
+  function newId() {
+    return (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2);
+  }
+  function findItem(id) { return items.filter(function (x) { return x.id === id; })[0]; }
   function profitFor(it) {
     var fee = FEES[it.soldOn];
     if (fee === undefined) fee = 0;
     return (Number(it.soldPrice) || 0) * (1 - fee) - (Number(it.ship) || 0) - (Number(it.paid) || 0);
+  }
+
+  /* ---------- accounts ---------- */
+  function authmsg(t) { $("authmsg").textContent = t; }
+  function showApp(on) {
+    $("app").style.display = on ? "block" : "none";
+    $("view-auth").style.display = on ? "none" : "block";
+    $("userbar").style.display = on ? "block" : "none";
+  }
+
+  if (!ready) {
+    authmsg("Setup is not finished. Open index.html on GitHub and paste your Supabase URL and key near the top.");
+  } else {
+    $("login").onclick = async function () {
+      var e = $("email").value.trim(), p = $("pass").value;
+      if (!e || !p) { authmsg("Enter your email and password."); return; }
+      authmsg("Logging in...");
+      var r = await sb.auth.signInWithPassword({ email: e, password: p });
+      if (r.error) authmsg(r.error.message); else authmsg("");
+    };
+    $("signup").onclick = async function () {
+      var e = $("email").value.trim(), p = $("pass").value;
+      if (!e || !p) { authmsg("Enter your email and a password."); return; }
+      authmsg("Creating your account...");
+      var r = await sb.auth.signUp({ email: e, password: p });
+      if (r.error) { authmsg(r.error.message); return; }
+      if (!r.data.session) authmsg("Check your email to confirm your account, then log in.");
+    };
+    $("logout").onclick = function () { sb.auth.signOut(); };
+
+    sb.auth.onAuthStateChange(function (event, session) {
+      setTimeout(function () {
+        if (session) {
+          if (!user || user.id !== session.user.id) { user = session.user; startApp(); }
+        } else {
+          user = null; items = []; showApp(false);
+        }
+      }, 0);
+    });
+  }
+
+  function startApp() {
+    $("who").textContent = user.email;
+    showApp(true);
+    resetForm();
+    showView("new");
+    fetchItems();
+  }
+
+  /* ---------- saving to your account ---------- */
+  async function fetchItems() {
+    var r = await sb.from("items").select("id,data,updated_at").order("updated_at", { ascending: false });
+    if (r.error) { $("list").innerHTML = '<div class="small">Could not load your items: ' + esc(r.error.message) + "</div>"; return; }
+    items = r.data.map(function (row) { var d = row.data || {}; d.id = row.id; return d; });
+    renderItems();
+  }
+  async function persist(it) {
+    var copy = {};
+    for (var k in it) if (k !== "id") copy[k] = it[k];
+    var r = await sb.from("items").upsert({ id: it.id, data: copy, updated_at: new Date().toISOString() });
+    return !r.error;
   }
 
   /* ---------- views ---------- */
@@ -314,8 +403,8 @@
   }
   ["paid", "price", "ship"].forEach(function (id) { $(id).oninput = calc; });
 
-  /* ---------- saving ---------- */
-  $("save").onclick = function () {
+  /* ---------- save, delete, sold ---------- */
+  $("save").onclick = async function () {
     var titles = {};
     MARKETS.forEach(function (m) { var el = $("t-" + m[1]); titles[m[1]] = el ? el.value : ""; });
     var data = {
@@ -327,29 +416,29 @@
       price: parseFloat($("price").value) || 0,
       ship: parseFloat($("ship").value) || 0
     };
-    var list = loadItems();
+    var it;
     if (currentId) {
-      var it = list.filter(function (x) { return x.id === currentId; })[0];
+      it = findItem(currentId);
       if (it) { for (var k in data) it[k] = data[k]; }
-    } else {
-      var n = { id: Date.now().toString(36), created: Date.now(), thumb: thumbData, status: "active" };
-      for (var k2 in data) n[k2] = data[k2];
-      list.unshift(n);
-      currentId = n.id;
     }
-    if (!saveItems(list)) {
-      $("savemsg").textContent = "Could not save. Your browser storage may be full or blocked.";
-      return;
+    if (!it) {
+      it = { id: newId(), created: Date.now(), thumb: thumbData, status: "active" };
+      for (var k2 in data) it[k2] = data[k2];
+      items.unshift(it);
+      currentId = it.id;
     }
-    $("savemsg").textContent = "Saved. You can find it under My items.";
+    $("savemsg").textContent = "Saving...";
+    var ok = await persist(it);
+    $("savemsg").textContent = ok ? "Saved to your account." : "Could not save. Check your connection and tap Save again.";
     renderItems();
     renderSavedUI();
   };
 
-  $("delete").onclick = function () {
+  $("delete").onclick = async function () {
     if (!currentId || !confirm("Delete this item? This cannot be undone.")) return;
-    var list = loadItems().filter(function (x) { return x.id !== currentId; });
-    saveItems(list);
+    var r = await sb.from("items").delete().eq("id", currentId);
+    if (r.error) { alert("Could not delete: " + r.error.message); return; }
+    items = items.filter(function (x) { return x.id !== currentId; });
     resetForm();
     showView("items");
   };
@@ -389,20 +478,30 @@
     }
   }
 
-  function updateItem(id, changes) {
-    var list = loadItems();
-    var it = list.filter(function (x) { return x.id === id; })[0];
+  async function updateItem(id, changes) {
+    var it = findItem(id);
     if (!it) return;
     for (var k in changes) it[k] = changes[k];
-    saveItems(list);
     renderItems();
     renderSold();
+    var ok = await persist(it);
+    if (!ok) alert("Could not save that change. Check your connection and try again.");
   }
 
   /* ---------- My items ---------- */
+  function readOld() {
+    try { return JSON.parse(localStorage.getItem(OLD_STORE)) || []; } catch (e) { return []; }
+  }
+
   function renderItems() {
-    var list = loadItems();
+    var list = items;
     $("tab-items").textContent = "My items (" + list.length + ")";
+
+    var old = readOld();
+    $("importbox").innerHTML = old.length
+      ? '<div class="card"><b>' + old.length + ' item' + (old.length > 1 ? "s" : "") + ' saved on this device</b><div class="small" style="margin-top:4px">Move them into your account so they show up everywhere.</div><button class="btn dark" id="importbtn">Move to my account</button></div>'
+      : "";
+
     var sold = list.filter(function (i) { return i.status === "sold"; });
     var active = list.length - sold.length;
     var total = sold.reduce(function (a, i) { return a + profitFor(i); }, 0);
@@ -425,11 +524,25 @@
       } else {
         line = "Asking $" + (Number(i.price) || 0).toFixed(2);
       }
-      return '<button class="item" data-open="' + esc(i.id) + '"><img src="' + i.thumb + '" alt="">' +
+      return '<button class="item" data-open="' + esc(i.id) + '"><img src="' + esc(i.thumb) + '" alt="">' +
         '<span style="flex:1;min-width:0"><b style="display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis">' + esc(title) +
         '</b><span class="small" style="display:block;margin-top:2px">' + line + "</span></span></button>";
     }).join("") || '<div class="small">Nothing here yet. Save an item from the New listing tab.</div>';
   }
+
+  $("importbox").onclick = async function (e) {
+    if (!e.target.closest("#importbtn")) return;
+    var old = readOld();
+    var rows = old.map(function (i) {
+      var c = {};
+      for (var k in i) if (k !== "id") c[k] = i[k];
+      return { id: newId(), data: c, updated_at: new Date().toISOString() };
+    });
+    var r = await sb.from("items").upsert(rows);
+    if (r.error) { alert("Could not move your items: " + r.error.message); return; }
+    localStorage.removeItem(OLD_STORE);
+    await fetchItems();
+  };
 
   $("chips").onclick = function (e) {
     var b = e.target.closest("[data-f]");
@@ -466,10 +579,9 @@
   }
 
   /* ---------- start ---------- */
+  showApp(false);
   wireCopy();
   calc();
-  renderItems();
-  renderSavedUI();
 </script>
 </body>
 </html>
