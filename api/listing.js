@@ -17,6 +17,7 @@ module.exports = async (req, res) => {
     const image = req.body.image;
     const mode = req.body.mode;
     const brand = String(req.body.brand || "").slice(0, 60).trim();
+    const name = String(req.body.name || "").slice(0, 100).trim();
 
     let prompt;
     let maxTokens = 1000;
@@ -32,8 +33,11 @@ module.exports = async (req, res) => {
       const brandLine = brand
         ? "The seller has confirmed the brand is: " + brand + ". Use it in the titles and description.\n"
         : "The seller did not give a brand. Do not guess one unless it is clearly visible in the photo.\n";
+      const nameLine = name
+        ? "The seller says the item is: " + name + ". Use this name in the titles and description.\n"
+        : "";
       prompt =
-        "You write resale listings for clothing. " + brandLine +
+        "You write resale listings for clothing. " + brandLine + nameLine +
         "Look at this photo and reply in exactly this format, one item per line:\n" +
         "EBAY: (under 80 characters, keyword-heavy: brand, item, style, color, material)\n" +
         "DEPOP: (short and trendy, lead with the style or vibe, then the item)\n" +
