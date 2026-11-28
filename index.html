@@ -12,11 +12,18 @@
   .btn { display: block; width: 100%; border: 0; background: #FFD23F; color: #181A2A; font: inherit; font-weight: 700; text-align: center; padding: 14px; border-radius: 14px; cursor: pointer; margin-top: 12px; }
   .btn.dark { background: #181A2A; color: #fff; }
   img { width: 100%; border-radius: 16px; margin-top: 16px; display: none; }
-  input[type=text], textarea { width: 100%; box-sizing: border-box; padding: 10px; border: 1px solid #DCDFEA; border-radius: 10px; font: inherit; margin-top: 6px; }
+  input[type=text], input[type=number], textarea { width: 100%; box-sizing: border-box; padding: 10px; border: 1px solid #DCDFEA; border-radius: 10px; font: inherit; margin-top: 6px; }
   textarea { min-height: 120px; }
   #result { display: none; margin-top: 16px; }
   label { font-size: 13px; color: #6A6F85; display: block; margin-top: 12px; }
   #msg { margin-top: 12px; color: #6A6F85; }
+  .card { background: #fff; border-radius: 16px; padding: 14px; margin-top: 20px; }
+  .card h2 { margin: 0 0 4px; font-size: 18px; }
+  .row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #DCDFEA; }
+  .row:last-child { border-bottom: 0; }
+  .good { color: #0B8A5F; font-weight: 700; }
+  .bad { color: #C2362B; font-weight: 700; }
+  .small { font-size: 12px; color: #6A6F85; margin-top: 10px; }
 </style>
 </head>
 <body>
@@ -36,9 +43,24 @@
     <textarea id="desc"></textarea>
     <button class="btn" data-copy="desc">Copy description</button>
     <p style="margin-top:12px;font-size:13px">Check the brand, size, and condition before you post. The AI can only see what is in the photo.</p>
+
+    <div class="card">
+      <h2>Your profit</h2>
+      <label for="paid">What you paid ($)</label>
+      <input type="number" id="paid" inputmode="decimal" min="0" placeholder="0">
+      <label for="price">Your asking price ($)</label>
+      <input type="number" id="price" inputmode="decimal" min="0" placeholder="0">
+      <label for="ship">Shipping you pay ($)</label>
+      <input type="number" id="ship" inputmode="decimal" min="0" value="9">
+      <div id="rows" style="margin-top:14px"></div>
+      <p class="small">Fee rates are rough estimates and change often. Check each marketplace for its current fees.</p>
+    </div>
   </div>
 </main>
 <script>
+  /* Rough fee rates. You can change these numbers anytime. 0.1325 means 13.25%. */
+  var FEES = { "eBay": 0.1325, "Depop": 0.033, "Grailed": 0.09, "Poshmark": 0.20, "Vinted": 0, "Vestiaire": 0.15 };
+
   var imageData = null;
   var msg = document.getElementById("msg");
 
@@ -85,6 +107,7 @@
         document.getElementById("desc").value = ds ? ds[1].trim() : d.text;
         document.getElementById("result").style.display = "block";
         msg.textContent = "";
+        calc();
       })
       .catch(function () { msg.textContent = "Could not reach the app. Try again."; });
   };
@@ -97,6 +120,26 @@
       setTimeout(function () { b.textContent = "Copy " + (b.dataset.copy == "title" ? "title" : "description"); }, 1500);
     };
   });
+
+  function calc() {
+    var paid = parseFloat(document.getElementById("paid").value) || 0;
+    var price = parseFloat(document.getElementById("price").value) || 0;
+    var ship = parseFloat(document.getElementById("ship").value) || 0;
+    var box = document.getElementById("rows");
+    if (!price) { box.innerHTML = '<div class="small">Enter your asking price to see your profit.</div>'; return; }
+    var rows = Object.keys(FEES).map(function (name) {
+      return { name: name, profit: price * (1 - FEES[name]) - ship - paid };
+    }).sort(function (a, b) { return b.profit - a.profit; });
+    box.innerHTML = rows.map(function (r, i) {
+      var cls = r.profit >= 0 ? "good" : "bad";
+      var sign = r.profit < 0 ? "-" : "+";
+      return '<div class="row"><span>' + r.name + (i === 0 ? " (best)" : "") + '</span><span class="' + cls + '">' + sign + "$" + Math.abs(r.profit).toFixed(2) + "</span></div>";
+    }).join("");
+  }
+  ["paid", "price", "ship"].forEach(function (id) {
+    document.getElementById(id).oninput = calc;
+  });
+  calc();
 </script>
 </body>
 </html>
