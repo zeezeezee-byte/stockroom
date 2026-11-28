@@ -181,10 +181,21 @@
   var ready = typeof SUPABASE_URL !== "undefined" && typeof SUPABASE_KEY !== "undefined" &&
     SUPABASE_URL.indexOf("PASTE") !== 0 && SUPABASE_KEY.indexOf("PASTE") !== 0;
   var sb = ready ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY) : null;
+    /* Sends your login along with AI requests */
+  function askAI(options) {
+    return sb.auth.getSession().then(function (s) {
+      var t = s.data && s.data.session ? s.data.session.access_token : "";
+      return askAI({
+        method: "POST",
+        headers: { "content-type": "application/json", authorization: "Bearer " + t },
+        body: options.body
+      });
+    });
+  }
 
   /* Sends your login along with AI requests */
   var _fetch = window.fetch;
-  window.fetch = async function (url, opts) {
+  var unusedOldCode = async function (url, opts) {
     if (typeof url === "string" && url.indexOf("/api/listing") === 0 && sb) {
       var s = await sb.auth.getSession();
       var t = s.data && s.data.session ? s.data.session.access_token : "";
@@ -362,7 +373,7 @@
 
   $("suggest").onclick = function () {
     brandNote.textContent = "Looking at your photo...";
-    fetch("/api/listing", {
+    askAI({
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ image: imageData, mode: "brand" })
@@ -384,7 +395,7 @@
 
   $("go").onclick = function () {
     msg.textContent = "Writing your listing...";
-    fetch("/api/listing", {
+    askAI({
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ image: imageData, name: $("name").value.trim(), brand: $("brand").value.trim() })
