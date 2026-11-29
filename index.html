@@ -14,7 +14,7 @@
   main { width: 100%; max-width: 420px; }
   h1 { margin: 0 0 6px; }
   p { color: #6A6F85; margin: 0 0 20px; }
-  .btn { display: block; width: 100%; border: 0; background: #FFD23F; color: #181A2A; font: inherit; font-weight: 700; text-align: center; padding: 12px; border-radius: 14px; cursor: pointer; margin-top: 8px; }
+  .btn { display: block; width: 100%; border: 0; background: #FFD23F; color: #181A2A; font: inherit; font-weight: 700; text-align: center; padding: 12px; border-radius: 14px; cursor: pointer; margin-top: 8px; box-sizing: border-box; }
   .btn.dark { background: #181A2A; color: #fff; padding: 14px; margin-top: 12px; }
   .btn.light { background: #ECEEF5; border: 1px solid #DCDFEA; }
   .btn.red { background: #fff; color: #C2362B; border: 1px solid #DCDFEA; }
@@ -23,7 +23,7 @@
   textarea { min-height: 110px; }
   #result, #detailsbox { display: none; margin-top: 16px; }
   label { font-size: 13px; color: #6A6F85; display: block; margin-top: 12px; }
-  #msg { margin-top: 12px; color: #6A6F85; }
+  #msg, #fmsg { margin-top: 12px; color: #6A6F85; }
   .card { background: #fff; border-radius: 16px; padding: 14px; margin-top: 16px; }
   .card h2 { margin: 0 0 4px; font-size: 18px; }
   .count { font-size: 12px; color: #6A6F85; margin-top: 4px; }
@@ -32,14 +32,15 @@
   .good { color: #0B8A5F; font-weight: 700; }
   .bad { color: #C2362B; font-weight: 700; }
   .small { font-size: 12px; color: #6A6F85; margin-top: 10px; }
-  .tabs { display: flex; gap: 8px; margin: 16px 0 4px; }
-  .tab { flex: 1; padding: 10px; border: 1px solid #DCDFEA; border-radius: 12px; background: #fff; font: inherit; font-weight: 700; cursor: pointer; }
+  .tabs { display: flex; gap: 6px; margin: 16px 0 4px; }
+  .tab { flex: 1; padding: 10px 4px; border: 1px solid #DCDFEA; border-radius: 12px; background: #fff; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
   .tab.on { background: #181A2A; color: #fff; border-color: #181A2A; }
   .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 16px; }
   .stat { background: #fff; border-radius: 14px; padding: 10px; }
   .stat b { display: block; font-size: 20px; }
   .stat span { font-size: 12px; color: #6A6F85; }
   .chips { display: flex; gap: 6px; margin-top: 14px; }
+  .chips.wrap { flex-wrap: wrap; margin-top: 10px; }
   .chip { padding: 6px 12px; border-radius: 99px; border: 1px solid #DCDFEA; background: #fff; font: inherit; font-size: 13px; cursor: pointer; text-decoration: none; color: inherit; display: inline-block; }
   .chip.on { background: #181A2A; color: #fff; border-color: #181A2A; }
   .item { display: flex; gap: 12px; align-items: center; background: #fff; border: 0; border-radius: 14px; padding: 10px; width: 100%; text-align: left; margin-top: 8px; cursor: pointer; font: inherit; color: inherit; }
@@ -79,9 +80,11 @@
   <div id="app" style="display:none">
     <div class="tabs">
       <button class="tab on" id="tab-new">New listing</button>
+      <button class="tab" id="tab-find">Find similar</button>
       <button class="tab" id="tab-items">My items (0)</button>
     </div>
 
+    <!-- NEW LISTING -->
     <div id="view-new">
       <p style="margin-top:16px">Take a photo and the AI writes your listing, or write your own.</p>
       <label class="btn" for="photo" style="margin-top:0;font-size:15px">Add a photo</label>
@@ -151,6 +154,62 @@
       </div>
     </div>
 
+    <!-- FIND SIMILAR -->
+    <div id="view-find" style="display:none">
+      <p style="margin-top:16px">Take a photo of a piece to find similar items on each marketplace.</p>
+      <label class="btn" for="fcam" style="margin-top:0;font-size:15px">Take a photo</label>
+      <input type="file" id="fcam" accept="image/*" capture="environment" hidden>
+      <label class="btn light" for="flib" style="font-size:15px">Choose from library</label>
+      <input type="file" id="flib" accept="image/*" hidden>
+      <button class="btn light" id="fown">I&rsquo;ll type my own search instead</button>
+      <img id="fpreview" alt="Item to search for">
+
+      <div id="fdetails" class="card" style="display:none">
+        <h2>Narrow by brand</h2>
+        <label for="fbrand" style="margin-top:4px">Brand (optional)</label>
+        <input type="text" id="fbrand" maxlength="60" placeholder="Type a brand or tap one below">
+        <div class="chips wrap" id="fbrands"></div>
+        <button class="btn light" id="fsuggest">Suggest brand from photo</button>
+        <div class="small" id="fbrandnote">Adding a brand makes the search more exact. Leave it empty to search any brand.</div>
+      </div>
+
+      <button class="btn dark" id="fgo" style="display:none">Find similar pieces</button>
+      <div id="fmsg"></div>
+
+      <div id="fresult" style="display:none">
+        <div class="card">
+          <h2>What the AI sees</h2>
+          <div class="small" id="fitem" style="margin-top:0"></div>
+          <label for="fq">Search words (edit anything)</label>
+          <input type="text" id="fq" maxlength="120">
+          <div class="chips wrap" id="fqs"></div>
+          <div class="small" id="fshown"></div>
+        </div>
+
+        <div class="card">
+          <h2>Open the search</h2>
+          <div class="small" style="margin-top:0">Stockroom can&rsquo;t pull prices in automatically yet. Tap eBay (sold) to see what similar items really sold for, and compare the condition before you trust a price.</div>
+          <div id="flinks"></div>
+        </div>
+
+        <div class="card">
+          <h2>Price check</h2>
+          <label for="fprices" style="margin-top:0">Prices you found (3 to 10, separated by spaces or commas)</label>
+          <input type="text" id="fprices" placeholder="45 60 52.50 70 48">
+          <label for="fpaid">What you paid ($)</label>
+          <input type="number" id="fpaid" inputmode="decimal" min="0" placeholder="0">
+          <label for="fship">Shipping you pay ($)</label>
+          <input type="number" id="fship" inputmode="decimal" min="0" value="9">
+          <div id="fstats" style="margin-top:12px"></div>
+          <div id="frows"></div>
+          <p class="small">Profit uses the middle price, after estimated fees, shipping, and what you paid. Fee rates are rough and change often.</p>
+        </div>
+
+        <button class="btn dark" id="fstart">Start a listing from this</button>
+      </div>
+    </div>
+
+    <!-- MY ITEMS -->
     <div id="view-items" style="display:none">
       <div id="importbox"></div>
       <div class="stats" id="stats"></div>
@@ -177,7 +236,7 @@
 
   var FEES = { "eBay": 0.1325, "Depop": 0.033, "Grailed": 0.09, "Poshmark": 0.20, "Vinted": 0, "Vestiaire": 0.15 };
   var MARKETS = [["eBay","EBAY"],["Depop","DEPOP"],["Grailed","GRAILED"],["Poshmark","POSHMARK"],["Vinted","VINTED"],["Vestiaire","VESTIAIRE"]];
-  /* Where the Open buttons go. If one opens the wrong page, change its link here. */
+  /* Where the Open buttons go when you post. If one opens the wrong page, change its link here. */
   var LINKS = {
     "eBay": "https://www.ebay.com/sl/sell",
     "Depop": "https://www.depop.com/products/create/",
@@ -186,12 +245,25 @@
     "Vinted": "https://www.vinted.com/items/new",
     "Vestiaire": "https://www.vestiairecollective.com/sell/"
   };
+  /* Search pages for Find similar. If one opens the wrong page, change its link here. */
+  var SEARCHES = [
+    ["eBay (sold)", "https://www.ebay.com/sch/i.html?LH_Sold=1&LH_Complete=1&_nkw="],
+    ["eBay (for sale)", "https://www.ebay.com/sch/i.html?_nkw="],
+    ["Depop", "https://www.depop.com/search/?q="],
+    ["Grailed", "https://www.grailed.com/shop?query="],
+    ["Poshmark", "https://poshmark.com/search?type=listings&query="],
+    ["Vinted", "https://www.vinted.com/catalog?search_text="],
+    ["Vestiaire", "https://www.vestiairecollective.com/search/?q="]
+  ];
+  var QUICK_BRANDS = ["Nike", "Adidas", "Levi's", "Carhartt", "Patagonia", "The North Face", "Ralph Lauren", "Champion", "Any brand"];
   var DEFAULT_NOTE = "If you leave these empty, the AI will only name a brand it can clearly see.";
+  var FIND_NOTE = "Adding a brand makes the search more exact. Leave it empty to search any brand.";
   var OLD_STORE = "stockroom_items_v1";
   var PLACEHOLDER = "data:image/svg+xml;utf8," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="56" height="56"><rect width="56" height="56" fill="#DCDFEA"/></svg>');
 
   var items = [], user = null, posted = {}, ownMode = false;
   var imageData = null, thumbData = null, currentId = null, filter = "all";
+  var fImage = null, fThumb = null, fItem = "", fQueries = [], fMedian = 0;
 
   function $(id) { return document.getElementById(id); }
   var msg = $("msg"), brandNote = $("brandnote");
@@ -273,6 +345,7 @@
     $("who").textContent = user.email;
     showApp(true);
     resetForm();
+    resetFind();
     showView("new");
     fetchItems();
   }
@@ -293,13 +366,14 @@
 
   /* ---------- views ---------- */
   function showView(v) {
-    $("view-new").style.display = v === "new" ? "block" : "none";
-    $("view-items").style.display = v === "items" ? "block" : "none";
-    $("tab-new").className = "tab" + (v === "new" ? " on" : "");
-    $("tab-items").className = "tab" + (v === "items" ? " on" : "");
+    ["new", "find", "items"].forEach(function (n) {
+      $("view-" + n).style.display = v === n ? "block" : "none";
+      $("tab-" + n).className = "tab" + (v === n ? " on" : "");
+    });
     if (v === "items") renderItems();
   }
   $("tab-new").onclick = function () { showView("new"); };
+  $("tab-find").onclick = function () { showView("find"); };
   $("tab-items").onclick = function () { showView("items"); };
 
   /* ---------- photos ---------- */
@@ -515,6 +589,194 @@
     }).join("");
   }
   ["paid", "price", "ship"].forEach(function (id) { $(id).oninput = calc; });
+
+  /* ---------- FIND SIMILAR ---------- */
+  function resetFind() {
+    fImage = null; fThumb = null; fItem = ""; fQueries = []; fMedian = 0;
+    $("fpreview").style.display = "none";
+    $("fdetails").style.display = "none";
+    $("fgo").style.display = "none";
+    $("fresult").style.display = "none";
+    $("fbrand").value = "";
+    $("fq").value = "";
+    $("fprices").value = "";
+    $("fpaid").value = "";
+    $("fship").value = 9;
+    $("fmsg").textContent = "";
+    $("fbrandnote").textContent = FIND_NOTE;
+  }
+
+  $("fbrands").innerHTML = QUICK_BRANDS.map(function (b) {
+    return '<button class="chip" data-fb="' + esc(b) + '">' + esc(b) + "</button>";
+  }).join("");
+  $("fbrands").onclick = function (e) {
+    var b = e.target.closest("[data-fb]");
+    if (!b) return;
+    $("fbrand").value = b.dataset.fb === "Any brand" ? "" : b.dataset.fb;
+    renderFindLinks();
+  };
+
+  function onFindPhoto() {
+    var file = this.files[0];
+    if (!file) return;
+    resetFind();
+    var p = $("fpreview");
+    p.src = URL.createObjectURL(file);
+    p.style.display = "block";
+    loadImage(file, function (img) {
+      fImage = scaled(img, 1024, 0.85).split(",")[1];
+      fThumb = scaled(img, 240, 0.7);
+      $("fdetails").style.display = "block";
+      $("fsuggest").style.display = "block";
+      $("fgo").style.display = "block";
+    });
+    this.value = "";
+  }
+  $("fcam").onchange = onFindPhoto;
+  $("flib").onchange = onFindPhoto;
+
+  $("fown").onclick = function () {
+    resetFind();
+    $("fdetails").style.display = "block";
+    $("fsuggest").style.display = "none";
+    $("fitem").textContent = "Type the search words you want to try.";
+    $("fresult").style.display = "block";
+    renderFindLinks();
+    priceCheck();
+  };
+
+  $("fsuggest").onclick = function () {
+    var note = $("fbrandnote");
+    note.textContent = "Looking at your photo...";
+    askAI({ image: fImage, mode: "brand" })
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        if (d.error) { note.textContent = "Error: " + d.error; return; }
+        var b = get(d.text, "BRAND");
+        var why = get(d.text, "REASON");
+        if (!b || /not visible/i.test(b)) {
+          note.textContent = "No brand is clearly visible in this photo. Type it in if you know it.";
+        } else {
+          $("fbrand").value = b;
+          note.textContent = "Suggested because: " + (why || "it is visible in the photo") + ". Please check it and fix it if it is wrong.";
+          renderFindLinks();
+        }
+      })
+      .catch(function () { note.textContent = "Could not reach the app. Try again."; });
+  };
+
+  $("fgo").onclick = function () {
+    $("fmsg").textContent = "Looking at your piece...";
+    askAI({ image: fImage, mode: "search", brand: $("fbrand").value.trim() })
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        if (d.error) { $("fmsg").textContent = "Error: " + d.error; return; }
+        fItem = get(d.text, "ITEM");
+        var b = get(d.text, "BRAND");
+        if (b && !/not visible/i.test(b) && !$("fbrand").value.trim()) {
+          $("fbrand").value = b;
+          $("fbrandnote").textContent = "Brand spotted: " + b + ". Please check it. Fix it if it is wrong, or tap Any brand.";
+        }
+        fQueries = [get(d.text, "SEARCH1"), get(d.text, "SEARCH2"), get(d.text, "SEARCH3")].filter(function (x) { return x; });
+        $("fq").value = fQueries[0] || fItem;
+        $("fitem").textContent = fItem || "The AI could not tell what this is. Type your own search words below.";
+        $("fqs").innerHTML = fQueries.map(function (q, i) {
+          return '<button class="chip" data-fq="' + i + '">' + esc(q) + "</button>";
+        }).join("");
+        $("fresult").style.display = "block";
+        $("fmsg").textContent = "";
+        renderFindLinks();
+        priceCheck();
+      })
+      .catch(function () { $("fmsg").textContent = "Could not reach the app. Try again."; });
+  };
+
+  $("fqs").onclick = function (e) {
+    var b = e.target.closest("[data-fq]");
+    if (!b) return;
+    $("fq").value = fQueries[+b.dataset.fq] || "";
+    renderFindLinks();
+  };
+
+  /* the search words, with your brand added if it is missing */
+  function fullQuery() {
+    var q = $("fq").value.trim();
+    var b = $("fbrand").value.trim();
+    if (b && q.toLowerCase().indexOf(b.toLowerCase()) < 0) q = (b + " " + q).trim();
+    return q;
+  }
+
+  function renderFindLinks() {
+    var q = fullQuery();
+    $("fshown").textContent = q ? "Searching for: " + q : "";
+    if (!q) { $("flinks").innerHTML = '<div class="small">Type some search words above.</div>'; return; }
+    var enc = encodeURIComponent(q);
+    $("flinks").innerHTML = SEARCHES.map(function (s) {
+      return '<div class="prow"><b>' + s[0] + '</b><div class="acts"><a class="chip" href="' + s[1] + enc + '" target="_blank" rel="noopener">Open search</a></div></div>';
+    }).join("");
+  }
+  $("fq").oninput = renderFindLinks;
+  $("fbrand").oninput = renderFindLinks;
+
+  function priceCheck() {
+    var nums = ($("fprices").value.match(/\d+(?:\.\d+)?/g) || []).map(Number).filter(function (n) { return n > 0; }).sort(function (a, b) { return a - b; });
+    var paid = parseFloat($("fpaid").value) || 0;
+    var ship = parseFloat($("fship").value) || 0;
+    fMedian = 0;
+    if (!nums.length) {
+      $("fstats").innerHTML = '<div class="small">Type a few prices you found to see the low, middle, and average.</div>';
+      $("frows").innerHTML = "";
+      return;
+    }
+    var mid = Math.floor(nums.length / 2);
+    var median = nums.length % 2 ? nums[mid] : (nums[mid - 1] + nums[mid]) / 2;
+    var avg = nums.reduce(function (a, b) { return a + b; }, 0) / nums.length;
+    fMedian = median;
+    $("fstats").innerHTML =
+      '<div class="stats" style="margin-top:0">' +
+      '<div class="stat"><b>$' + nums[0].toFixed(0) + "</b><span>Low</span></div>" +
+      '<div class="stat"><b>$' + median.toFixed(0) + "</b><span>Middle</span></div>" +
+      '<div class="stat"><b>$' + nums[nums.length - 1].toFixed(0) + "</b><span>High</span></div></div>" +
+      '<div class="small">' + nums.length + " prices, average $" + avg.toFixed(2) + ".</div>";
+    var rows = Object.keys(FEES).map(function (name) {
+      return { name: name, profit: median * (1 - FEES[name]) - ship - paid };
+    }).sort(function (a, b) { return b.profit - a.profit; });
+    $("frows").innerHTML = rows.map(function (r, i) {
+      return '<div class="row"><span>' + r.name + (i === 0 ? " (best)" : "") + '</span><span class="' + (r.profit >= 0 ? "good" : "bad") + '">' + money(r.profit) + "</span></div>";
+    }).join("");
+  }
+  ["fprices", "fpaid", "fship"].forEach(function (id) { $(id).oninput = priceCheck; });
+
+  /* send what you found over to a new listing */
+  $("fstart").onclick = function () {
+    var item = fItem || $("fq").value.trim();
+    var brand = $("fbrand").value.trim();
+    var img = fImage, thumb = fThumb, shown = $("fpreview").src;
+    var price = fMedian, paid = $("fpaid").value, ship = $("fship").value;
+    resetForm();
+    imageData = img; thumbData = thumb;
+    if (img) {
+      $("preview").src = shown;
+      $("preview").style.display = "block";
+      $("go").style.display = "block";
+    } else {
+      ownMode = true;
+      buildTitles({});
+      $("result").style.display = "block";
+      msg.textContent = "Write your own listing below. A photo is optional and only used as a thumbnail in My items.";
+      renderSavedUI();
+    }
+    $("detailsbox").style.display = "block";
+    $("name").value = item;
+    $("brand").value = brand;
+    if (price) $("price").value = Math.round(price);
+    $("paid").value = paid;
+    $("ship").value = ship || 9;
+    syncDetails();
+    calc();
+    showView("new");
+    window.scrollTo(0, 0);
+  };
 
   /* ---------- save, delete, sold ---------- */
   $("save").onclick = async function () {
