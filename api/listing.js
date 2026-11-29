@@ -17,6 +17,7 @@ module.exports = async (req, res) => {
     const image = req.body.image;
     const mode = req.body.mode;
     const brand = String(req.body.brand || "").slice(0, 60).trim();
+    const name = String(req.body.name || "").slice(0, 100).trim();
 
     let prompt;
     let maxTokens = 1000;
@@ -28,12 +29,29 @@ module.exports = async (req, res) => {
         "BRAND: (the brand name, or Not visible)\n" +
         "REASON: (one short phrase on what you can see, like swoosh logo on chest)\n" +
         "Only name a brand you can actually see. Never guess from the style of the item.";
+    } else if (mode === "search") {
+      maxTokens = 300;
+      const searchBrandLine = brand
+        ? "The seller says the brand is: " + brand + ". Include it in every search line.\n"
+        : "The seller did not give a brand. Only use a brand if it is clearly visible in the photo.\n";
+      prompt =
+        "A reseller wants to find similar pieces for sale online. " + searchBrandLine +
+        "Look at this clothing photo and reply in exactly this format:\n" +
+        "ITEM: (what the item is, 6 to 12 words)\n" +
+        "BRAND: (the brand you can clearly see, or Not visible)\n" +
+        "SEARCH1: (the most specific search words, 3 to 7 words)\n" +
+        "SEARCH2: (broader search words, 2 to 4 words)\n" +
+        "SEARCH3: (different wording a buyer might use)\n" +
+        "Only name a brand you can actually see or that the seller gave. The search lines are plain words with no punctuation.";
     } else {
       const brandLine = brand
         ? "The seller has confirmed the brand is: " + brand + ". Use it in the titles and description.\n"
         : "The seller did not give a brand. Do not guess one unless it is clearly visible in the photo.\n";
+      const nameLine = name
+        ? "The seller says the item is: " + name + ". Use this name in the titles and description.\n"
+        : "";
       prompt =
-        "You write resale listings for clothing. " + brandLine +
+        "You write resale listings for clothing. " + brandLine + nameLine +
         "Look at this photo and reply in exactly this format, one item per line:\n" +
         "EBAY: (under 80 characters, keyword-heavy: brand, item, style, color, material)\n" +
         "DEPOP: (short and trendy, lead with the style or vibe, then the item)\n" +
