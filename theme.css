@@ -1,0 +1,21 @@
+body { background: #EDE3E4; color: #2E282B; }
+p, label, .small, .count, .stat span, #msg, #fmsg { color: #5F565A; }
+
+.btn { background: #AF9FA5; color: #2E282B; }
+.btn.dark { background: #2E282B; color: #EDE3E4; }
+.btn.light { background: #E4DEE4; color: #2E282B; border: 1px solid #92898A; }
+.btn.red { background: #E7DFE8; color: #A8322A; border: 1px solid #92898A; }
+
+input[type=text], input[type=email], input[type=password], input[type=number], textarea, select {
+  background: #E4DEE4; border: 1px solid #92898A; color: #2E282B;
+}
+
+.card, .stat, .item { background: #E7DFE8; color: #2E282B; }
+.tab { background: #E7DFE8; border-color: #92898A; color: #2E282B; }
+.chip { background: #E7DFE8; border-color: #92898A; color: #2E282B; }
+.tab.on, .chip.on { background: #2E282B; color: #EDE3E4; border-color: #2E282B; }
+
+.row, .prow { border-bottom-color: #AF9FA5; }
+
+.good { color: #1F6B4F; }
+.bad, #errbar { color: #A8322A; }
