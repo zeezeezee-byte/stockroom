@@ -1,3 +1,6 @@
+/* How many AI uses each person gets per day. Change this number anytime. */
+const DAILY_LIMIT = 30;
+
 module.exports = async (req, res) => {
   if (req.method !== "POST") return res.status(405).json({ error: "POST only" });
 
@@ -13,9 +16,38 @@ module.exports = async (req, res) => {
     return res.status(500).json({ error: "Could not check your login." });
   }
 
+  // Basic checks on what was sent
+  const image = req.body && req.body.image;
+  const mode = req.body && req.body.mode;
+  if (typeof image !== "string" || image.length < 100 || image.length > 4000000) {
+    return res.status(400).json({ error: "Please add a valid photo." });
+  }
+  if (mode && ["brand", "search"].indexOf(mode) < 0) {
+    return res.status(400).json({ error: "Unknown request." });
+  }
+
+  // Daily limit per person
   try {
-    const image = req.body.image;
-    const mode = req.body.mode;
+    const c = await fetch(process.env.SUPABASE_URL + "/rest/v1/rpc/use_ai", {
+      method: "POST",
+      headers: {
+        apikey: process.env.SUPABASE_KEY,
+        authorization: "Bearer " + token,
+        "content-type": "application/json"
+      },
+      body: "{}"
+    });
+    if (!c.ok) return res.status(500).json({ error: "Could not check your daily limit." });
+    const used = await c.json();
+    if (typeof used !== "number") return res.status(500).json({ error: "Could not check your daily limit." });
+    if (used > DAILY_LIMIT) {
+      return res.status(429).json({ error: "You have used all " + DAILY_LIMIT + " AI uses for today. It resets tomorrow (UTC). You can still write listings by hand." });
+    }
+  } catch (e) {
+    return res.status(500).json({ error: "Could not check your daily limit." });
+  }
+
+  try {
     const brand = String(req.body.brand || "").slice(0, 60).trim();
     const name = String(req.body.name || "").slice(0, 100).trim();
 
